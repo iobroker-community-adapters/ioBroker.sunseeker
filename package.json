@@ -28,7 +28,7 @@
     "json2iob": "^2.6.28",
     "moment-timezone": "^0.6.6",
     "mqtt": "^5.16.1",
-    "pureimage": "^0.4.20"
+    "pureimage": "^0.5.0"
   },
   "devDependencies": {
     "@alcalzone/release-script": "^5.2.1",
