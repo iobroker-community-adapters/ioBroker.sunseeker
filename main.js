@@ -716,6 +716,7 @@ class SunseekerAdapter extends utils.Adapter {
                 units: objectName.MOWER_RAW_MQTT_UNITS,
                 descriptions: objectName.MOWER_RAW_MQTT,
             });
+            await this.setUnreachable(sn, cleanup);
         }
     }
 
@@ -1011,6 +1012,7 @@ class SunseekerAdapter extends utils.Adapter {
                 descriptions: objectName.MOWER_RAW_MQTT,
                 states,
             });
+            await this.setUnreachable(sn, cleanup);
             if (!this.createObjectDone[path] && this.sunseeker) {
                 this.createObjectDone[path] = true;
                 common = {
@@ -1794,6 +1796,7 @@ class SunseekerAdapter extends utils.Adapter {
                 descriptions: objectName.MOWER_RAW_MQTT,
                 states,
             });
+            await this.setUnreachable(sn, cleanup);
         }
         if (settings) {
             const normalized = this.normalizeSettings(settings);
@@ -1818,6 +1821,7 @@ class SunseekerAdapter extends utils.Adapter {
                 descriptions: objectName.MOWER_RAW_MQTT,
                 states,
             });
+            await this.setUnreachable(sn, cleanup);
             const path = `${sn}.settings.pin_old`;
             let common;
             if (!this.createObjectDone[path] && this.sunseeker) {
@@ -2108,6 +2112,57 @@ class SunseekerAdapter extends utils.Adapter {
             descriptions: objectName.MOWER_RAW_MQTT,
             states,
         });
+        this.setUnreachable(sn, data);
+    }
+
+    /**
+     * Writes mower_raw.unreachable (role indicator.maintenance.unreach) as inverted value of mower_raw.online
+     *
+     * @param {string} sn
+     * @param {any} data
+     */
+    async setUnreachable(sn, data) {
+        if (!data || !this.sunseeker) {
+            return;
+        }
+        let online = data.online;
+        if (online === 0 || online === 1) {
+            online = online === 1;
+        }
+        if (typeof online !== "boolean") {
+            return;
+        }
+        const path = `${sn}.mower_raw.unreachable`;
+        try {
+            if (!this.createObjectDone[path]) {
+                this.createObjectDone[path] = true;
+                const common = {
+                    name: {
+                        en: "Device unreachable",
+                        de: "Gerät nicht erreichbar",
+                        ru: "Устройство недоступно",
+                        pt: "Dispositivo inacessível",
+                        nl: "Apparaat onbereikbaar",
+                        fr: "Appareil injoignable",
+                        it: "Dispositivo non raggiungibile",
+                        es: "Dispositivo inaccesible",
+                        pl: "Urządzenie nieosiągalne",
+                        uk: "Пристрій недоступний",
+                        "zh-cn": "设备无法访问",
+                    },
+                    desc: "Create by Adapter",
+                    type: "boolean",
+                    role: "indicator.maintenance.unreach",
+                    read: true,
+                    write: false,
+                    def: false,
+                };
+                await this.sunseeker.createDataPoint(`${this.namespace}.${path}`, common, "state", null, true, null);
+            }
+            await this.setStateAsync(path, { val: !online, ack: true });
+        } catch (e) {
+            this.log.warn(`setUnreachable: ${e}`);
+        }
     }
 
     /**
